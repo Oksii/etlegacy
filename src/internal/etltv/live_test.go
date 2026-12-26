@@ -97,7 +97,7 @@ func testStreamer(t *testing.T, l *liveServer) *Streamer {
 	t.Helper()
 	srv := httptest.NewServer(l)
 	t.Cleanup(srv.Close)
-	s := NewStreamer(Config{LiveURL: srv.URL + "/live/", UploadToken: "secret"}, t.Logf)
+	s := NewStreamer(Config{LiveURL: srv.URL + "/live/", LiveToken: "secret"}, t.Logf)
 	s.interval = 5 * time.Millisecond
 	return s
 }

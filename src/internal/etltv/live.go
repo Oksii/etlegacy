@@ -2,10 +2,12 @@ package etltv
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -41,11 +43,22 @@ func NewStreamer(cfg Config, logf func(string, ...any)) *Streamer {
 	}
 	return &Streamer{
 		url:      strings.TrimRight(cfg.LiveURL, "/"),
-		token:    cfg.UploadToken,
-		client:   &http.Client{Timeout: liveTimeout},
+		token:    cfg.LiveToken,
+		client:   &http.Client{Timeout: liveTimeout, Transport: ipv4Only()},
 		logf:     logf,
 		interval: liveInterval,
 	}
+}
+
+// ipv4Only is a transport for a site that checks that a stream comes from the
+// address its server is played on, which is an IPv4 one.
+func ipv4Only() http.RoundTripper {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	dialer := &net.Dialer{Timeout: liveTimeout}
+	t.DialContext = func(ctx context.Context, _, addr string) (net.Conn, error) {
+		return dialer.DialContext(ctx, "tcp4", addr)
+	}
+	return t
 }
 
 type liveStart struct {

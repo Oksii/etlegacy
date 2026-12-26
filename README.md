@@ -223,8 +223,8 @@ ETLTV_AUTOSTART       | Arm recording on boot when ``etlutil tv start``/``stop``
 ETLTV_IDLE_DETACH     | Seconds with no clients before the relay leaves. ``0`` = never | ``120``
 ETLTV_DEMO_DIR        | Where finished demos are stored | ``/legacy/homepath/tvdemos``
 ETLTV_UPLOAD_URL      | Upload each finished demo to this URL | ``None``
-ETLTV_UPLOAD_TOKEN    | Bearer token sent with uploads and live recordings | ``None``
-ETLTV_LIVE_URL        | Send each recording to this URL while it is being written | ``None``
+ETLTV_UPLOAD_TOKEN    | Bearer token sent with uploads | ``None``
+ETLTV_LIVE_URL        | Send each recording to this URL while it is being written, so the match can be watched live. ``false`` turns it off | gibhub.gg
 ETLTV_NAME            | Name the relay uses on the server | ``ETLTV``
 ETLTV_PUBLIC          | Let clients connect to the relay to spectate | ``false``
 ETLTV_PORT            | Port of the slave. The default leaves room for up to ten servers numbered from 27960 | ``MAP_PORT`` + 10
@@ -257,8 +257,9 @@ A demo refused with 400, 413, 415 or 422 is not retried: `<demo>.rejected` is wr
 Uploads never hold up a restart: one cut off by a restart is retried after the next boot.
 
 ### Live recordings
-When ``ETLTV_LIVE_URL`` is set, each recording is also sent there while it is being written, so a site can show the
-match as it is played. It has no switch per match: ``etltv stop`` ends it with the recording.
+Each recording is also sent to gibhub.gg while it is being written, so the match can be watched there as it is played.
+``ETLTV_LIVE_URL=false`` turns that off, another URL sends it elsewhere. It has no switch per match: ``etltv stop``
+ends it with the recording.
 
 Request | Body | Answer
 ------- | ---- | ------
@@ -266,7 +267,7 @@ Request | Body | Answer
 ``PATCH <url>/<id>`` with ``Upload-Offset: <n>`` | the bytes from there on, up to 1 MB | 2xx, or 409 with ``Upload-Offset: <length>`` when `n` is not the length
 ``POST <url>/<id>/end`` | JSON: `reason`, an `end_reason` as above | 2xx
 
-All carry ``Authorization: Bearer <ETLTV_UPLOAD_TOKEN>``. Any other 4xx (except 408 and 429) ends the stream; after an
+All carry a bearer token: the public stats token for gibhub.gg, ``ETLTV_UPLOAD_TOKEN`` for another URL. Any other 4xx (except 408 and 429) ends the stream; after an
 outage it goes on where it was. It never holds up the server, the recording or the finished demo's upload.
 
 ### ETLTV relay
