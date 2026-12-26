@@ -33,6 +33,9 @@ func (l *liveServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if l.fail != nil {
 		if status := l.fail(r); status != 0 {
 			w.WriteHeader(status)
+			if status == http.StatusGone { // gibhub's own refusals say why
+				w.Write([]byte(`{"error":"this recording is over"}`))
+			}
 			return
 		}
 	}
@@ -156,6 +159,27 @@ func TestStreamResumesAfterAnOutage(t *testing.T) {
 	appendTo(t, path, "three")
 	end(reasonMapChange)
 	eventually(t, "the end", func() bool { return l.has("one two three", reasonMapChange) })
+}
+
+// While gibhub restarts its proxy answers 404, and the new one may have lost the file.
+func TestStreamStartsOverAfterADeploy(t *testing.T) {
+	down := 0
+	l := &liveServer{fail: func(*http.Request) int {
+		if down > 0 {
+			down--
+			return http.StatusNotFound
+		}
+		return 0
+	}}
+	path := filepath.Join(t.TempDir(), "demo0000.tv_84")
+	appendTo(t, path, "one ")
+	begin(testStreamer(t, l), path)
+	eventually(t, "the first bytes", func() bool { return l.has("one ", "") })
+	l.mu.Lock()
+	down, l.data = 3, nil
+	l.mu.Unlock()
+	appendTo(t, path, "two")
+	eventually(t, "all of it again", func() bool { return l.has("one two", "") })
 }
 
 func TestStreamGivesUpWhenRefused(t *testing.T) {
