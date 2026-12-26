@@ -1646,13 +1646,15 @@ setup_etltv() {
     store_setting "ETLTV" "ETLTV_PUBLIC" "$ETLTV_PUBLIC"
 
     echo
-    read -r -p "Post ETLTV demos to gibhub? [default: yes] (Y/n): " UPLOAD_DEMOS
+    read -r -p "Show matches live on gibhub and post their ETLTV demos there? [default: yes] (Y/n): " UPLOAD_DEMOS
     if [[ ! $UPLOAD_DEMOS =~ ^[Nn]$ ]]; then
         store_setting "ETLTV" "ETLTV_NAME" "^)gib^7hub^).^7gg ^9[ETLTV]"
         store_setting "ETLTV" "ETLTV_UPLOAD_URL" "https://api.etl.lol/api/v2/stats/etl/matches/stats/demo"
         store_setting "ETLTV" "ETLTV_UPLOAD_TOKEN" "GameStatsWebLuaToken"
+        sed -i '/^ETLTV_LIVE_URL=/d' "$SETTINGS_FILE"  # on by default
     else
         sed -i '/^ETLTV_\(NAME\|UPLOAD_URL\|UPLOAD_TOKEN\)=/d' "$SETTINGS_FILE"  # left over from an earlier run
+        store_setting "ETLTV" "ETLTV_LIVE_URL" "false"
     fi
 
     log "success" "ETLTV configured!"

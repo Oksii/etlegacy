@@ -35,6 +35,8 @@ type Config struct {
 
 	UploadURL   string
 	UploadToken string
+	LiveURL     string // recordings are sent here while they are written
+	LiveToken   string
 
 	MatchURL   string // match-manager base; untagged demos take its match id
 	MatchToken string

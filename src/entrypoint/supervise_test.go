@@ -133,3 +133,16 @@ func TestLowerPriority(t *testing.T) {
 		t.Errorf("child nice = %d, want %d (reference at %d)", got, want, ref)
 	}
 }
+
+func TestEtltvLive(t *testing.T) {
+	for _, tt := range []struct{ set, url, token string }{
+		{etltvLiveURL, etltvLiveURL, publicToken},
+		{"false", "", ""},
+		{"https://example.com/live", "https://example.com/live", "own"},
+	} {
+		url, token := etltvLive(map[string]string{"ETLTV_LIVE_URL": tt.set, "ETLTV_UPLOAD_TOKEN": "own"})
+		if url != tt.url || token != tt.token {
+			t.Errorf("%s: %q with %q", tt.set, url, token)
+		}
+	}
+}

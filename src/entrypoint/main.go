@@ -97,7 +97,7 @@ func loadConf() map[string]string {
 		"ETLDED_TAG":                    getenv("ETLDED_TAG", "latest"),
 		"ETLDED_URL":                    getenv("ETLDED_URL", ""),
 		"STATS_SUBMIT":                  getenv("STATS_SUBMIT", "false"),
-		"STATS_API_TOKEN":               getenv("STATS_API_TOKEN", "GameStatsWebLuaToken"),
+		"STATS_API_TOKEN":               getenv("STATS_API_TOKEN", publicToken),
 		"STATS_API_PATH":                getenv("STATS_API_PATH", ""),
 		"STATS_API_URL_SUBMIT":          getenv("STATS_API_URL_SUBMIT", "https://api.etl.lol/api/v2/stats/etl/matches/stats/submit"),
 		"STATS_API_URL_MATCHID":         getenv("STATS_API_URL_MATCHID", "https://api.etl.lol/api/v2/stats/etl/match-manager"),
@@ -162,6 +162,7 @@ func loadConf() map[string]string {
 		"ETLTV_DEMO_DIR":                getenv("ETLTV_DEMO_DIR", homepath+"/tvdemos"),
 		"ETLTV_UPLOAD_URL":              getenv("ETLTV_UPLOAD_URL", ""),
 		"ETLTV_UPLOAD_TOKEN":            getenv("ETLTV_UPLOAD_TOKEN", ""),
+		"ETLTV_LIVE_URL":                getenv("ETLTV_LIVE_URL", etltvLiveURL),
 	}
 
 	if conf["ETLTV_PORT"] == "" {

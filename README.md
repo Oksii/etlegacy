@@ -224,6 +224,7 @@ ETLTV_IDLE_DETACH     | Seconds with no clients before the relay leaves. ``0`` =
 ETLTV_DEMO_DIR        | Where finished demos are stored | ``/legacy/homepath/tvdemos``
 ETLTV_UPLOAD_URL      | Upload each finished demo to this URL | ``None``
 ETLTV_UPLOAD_TOKEN    | Bearer token sent with uploads | ``None``
+ETLTV_LIVE_URL        | Send each recording to this URL while it is being written, so the match can be watched live. ``false`` turns it off | gibhub.gg
 ETLTV_NAME            | Name the relay uses on the server | ``ETLTV``
 ETLTV_PUBLIC          | Let clients connect to the relay to spectate | ``false``
 ETLTV_PORT            | Port of the slave. The default leaves room for up to ten servers numbered from 27960 | ``MAP_PORT`` + 10
@@ -254,6 +255,20 @@ Any 2xx response marks the demo as uploaded, and `<demo>.uploaded` is written be
 Failed uploads are retried with a back-off, and one that keeps failing does not hold up the demos after it.
 A demo refused with 400, 413, 415 or 422 is not retried: `<demo>.rejected` is written beside it with the response.
 Uploads never hold up a restart: one cut off by a restart is retried after the next boot.
+
+### Live recordings
+Each recording is also sent to gibhub.gg while it is being written, so the match can be watched there as it is played.
+``ETLTV_LIVE_URL=false`` turns that off, another URL sends it elsewhere. It has no switch per match: ``etltv stop``
+ends it with the recording.
+
+Request | Body | Answer
+------- | ---- | ------
+``POST <url>`` | JSON: `map`, `tag`, `started_at`, `server_ip`, `server_port`, `hostname` | `{"id", "length"}`. The same recording again gets the same id, and how much of it is there
+``PATCH <url>/<id>`` with ``Upload-Offset: <n>`` | the bytes from there on, up to 1 MB | 2xx, or 409 with ``Upload-Offset: <length>`` when `n` is not the length
+``POST <url>/<id>/end`` | JSON: `reason`, an `end_reason` as above | 2xx
+
+All carry a bearer token: the public stats token for gibhub.gg, ``ETLTV_UPLOAD_TOKEN`` for another URL. Any other 4xx (except 408 and 429) ends the stream; after an
+outage it goes on where it was. It never holds up the server, the recording or the finished demo's upload.
 
 ### ETLTV relay
 With ``ETLTV_PUBLIC=true``, clients can connect to the relay on ``ETLTV_PORT`` to spectate. Publish that port, e.g.
