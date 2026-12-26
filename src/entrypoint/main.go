@@ -162,6 +162,7 @@ func loadConf() map[string]string {
 		"ETLTV_DEMO_DIR":                getenv("ETLTV_DEMO_DIR", homepath+"/tvdemos"),
 		"ETLTV_UPLOAD_URL":              getenv("ETLTV_UPLOAD_URL", ""),
 		"ETLTV_UPLOAD_TOKEN":            getenv("ETLTV_UPLOAD_TOKEN", ""),
+		"ETLTV_LIVE_URL":                getenv("ETLTV_LIVE_URL", ""),
 	}
 
 	if conf["ETLTV_PORT"] == "" {

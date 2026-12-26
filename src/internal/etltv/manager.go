@@ -61,6 +61,7 @@ type Manager struct {
 	finished func()        // a demo landed in DemoDir
 	routeID  func() string // nil leaves untagged demos untagged
 	lookupIP func() string // nil leaves a demo with no ServerIP without one
+	streamer *Streamer     // nil sends no recording before it is finished
 
 	ipMu sync.Mutex
 	ip   string
@@ -102,6 +103,8 @@ type recording struct {
 	mapName string
 	started time.Time
 	stopped bool // "Stopped demo."
+
+	endStream func(reason string) // nil when it is not streamed
 }
 
 func NewManager(cfg Config, start StartFunc, status StatusFunc, logf func(string, ...any), finished func()) *Manager {
@@ -122,6 +125,7 @@ func NewManager(cfg Config, start StartFunc, status StatusFunc, logf func(string
 		now:      time.Now,
 		finished: finished,
 		lookupIP: cfg.LookupIP,
+		streamer: NewStreamer(cfg, logf),
 		ip:       cfg.ServerIP,
 		wake:     make(chan struct{}, 1),
 		closing:  make(chan struct{}),
@@ -328,6 +332,9 @@ func (m *Manager) handleLine(run *slaveRun, line string) {
 	if finish != nil {
 		m.finalize(finish, reason)
 	}
+	if begun != nil && m.streamer != nil {
+		m.stream(begun)
+	}
 	// After the finalize above, which clears the previous demo's entry.
 	if begun != nil {
 		live := liveRecording{Raw: filepath.Base(begun.raw), Tag: begun.tag, Map: begun.mapName, Started: begun.started}
@@ -445,8 +452,21 @@ func fileExists(p string) bool {
 	return err == nil
 }
 
+// stream sends a recording on while it is written, until finalize ends it.
+func (m *Manager) stream(rec *recording) {
+	raw := rec.raw
+	start := liveStart{Map: rec.mapName, Tag: rec.tag, StartedAt: rec.started, ServerPort: m.cfg.MasterPort, Hostname: m.cfg.Hostname}
+	rec.endStream = m.streamer.Begin(func() liveStart {
+		start.ServerIP = m.serverIP()
+		return start
+	}, func() string { return m.rawPath(raw) })
+}
+
 // The metadata is written first, so a demo is complete once it appears.
 func (m *Manager) finalize(rec *recording, reason string) {
+	if rec.endStream != nil {
+		rec.endStream(reason)
+	}
 	src := m.rawPath(rec.raw)
 	if src == "" {
 		m.logf("finished demo %s not found, skipping", rec.raw)
