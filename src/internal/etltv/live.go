@@ -255,7 +255,8 @@ func (st *liveStream) do(method, path, contentType string, body []byte) (*http.R
 
 type refusedError struct{ error }
 
-// A refusal stands; an overload, an outage or a deploy passes.
+// A refusal stands; an overload, an outage or a deploy passes. A refusal says why in
+// JSON: without that it is the proxy's, which answers 404 while gibhub restarts.
 func statusError(resp *http.Response) error {
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
 	err := fmt.Errorf("%s: %s", resp.Status, strings.TrimSpace(string(body)))
@@ -263,7 +264,10 @@ func statusError(resp *http.Response) error {
 	case http.StatusRequestTimeout, http.StatusConflict, http.StatusTooManyRequests:
 		return err
 	}
-	if resp.StatusCode/100 == 4 {
+	var refusal struct {
+		Error string `json:"error"`
+	}
+	if resp.StatusCode/100 == 4 && json.Unmarshal(body, &refusal) == nil && refusal.Error != "" {
 		return refusedError{err}
 	}
 	return err
